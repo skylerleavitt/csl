@@ -175,7 +175,7 @@ if(vin&&sc.el)gotVin(vin,cv)
 /* ---------- send ---------- */
 function post(obj){return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'failed');return j})}
 $('send').addEventListener('click',async function(){
-var info={name:$('name').value,phone:$('phone').value,email:$('email').value,vehicle:$('vehicle').value,vin:$('vin').value,km:$('km').value,notes:$('notes').value};
+var info={name:$('name').value,phone:$('phone').value,email:$('email').value,vehicle:$('vehicle').value,vin:$('vin').value,km:$('km').value,notes:$('notes').value,ref:PRE.ref||'',rep:PRE.rep||''};
 var m=$('msg');m.className='msg';m.textContent='';
 if(!info.name.trim()||!info.phone.trim()){m.className='msg bad';m.textContent='Please enter your name and cell number.';return}
 var list=[];SLOTS.forEach(function(o,i){if(files[o.k])list.push([('0'+(i+1)).slice(-2)+'-'+o.k+'.jpg',files[o.k]])});dmg.forEach(function(f,i){list.push(['1'+i+'-dmg'+(i?i+1:'')+'.jpg',f])});extra.forEach(function(f,i){list.push(['2'+i+'-x.jpg',f])});
@@ -193,4 +193,14 @@ await post({action:'finish',rid:r.rid,folderId:r.folderId,info:info,count:n});
 $('app').innerHTML='<div class="card done"><h2>Thank you, '+info.name.replace(/[<>&]/g,'')+'!</h2><p>We got your '+n+' photo'+(n==1?'':'s')+'. We will be in touch shortly with your offer.</p></div>';
 }catch(e){$('send').disabled=false;m.className='msg bad';m.textContent='Something went wrong ('+e.message+'). Please try again, or call or text CSL Ford Sales.'}
 });
+/* ---------- details sent from the CSL Ford CRM link (?name=&phone=&email=&vin=&km=&vehicle=&rep=&ref=) ---------- */
+var PRE={};
+(function(){
+try{var q=new URLSearchParams(location.search);q.forEach(function(v,k){PRE[k]=String(v).slice(0,200)})}catch(e){}
+['name','phone','email','vehicle','km'].forEach(function(k){if(PRE[k]&&$(k)&&!$(k).value)$(k).value=PRE[k]});
+var v=(PRE.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(v.length===17){$('vin').value=v;var m=$('vinmsg');m.className='tips';m.textContent='We already have your VIN'+(vinOK(v)?'':' (please check it against your sticker)')+'. Just add the photos below.';if(PRE.vehicle){lastDec=v;$('vdec').textContent=''}else decodeVin(v)}
+if(PRE.name){var h=document.querySelector('.intro h1');if(h)h.textContent='Hi '+PRE.name.split(' ')[0]+', get your trade-in offer'}
+if(PRE.rep){var p=document.querySelector('.intro p');if(p)p.textContent='Send '+PRE.rep.split(' ')[0]+' a few photos of your vehicle and we will be in touch shortly with an offer.'}
+})();
 </script></body></html>
