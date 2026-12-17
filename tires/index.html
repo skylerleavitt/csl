@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSL Tire Storage</title>
+<meta name="theme-color" content="#0b2a5b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tire Storage">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --navy:#0b2a5b; --blue:#1351b4; --blue-2:#e8effb; --ink:#14181f; --mute:#5d6675; --line:#e3e7ee;
+  --bg:#f4f6f9; --card:#fff; --green:#1f8a4c; --green-2:#e3f4ea; --amber:#b7791f; --amber-2:#fdf3e1;
+  --red:#c0392b; --red-2:#fbe9e7; --r:14px;
+  --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+
+/* top bar */
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + var(--safe-t)) 16px 12px}
+.hrow{display:flex;align-items:center;gap:10px}
+.brand{font-weight:700;font-size:19px;letter-spacing:.2px;flex:1}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.75;letter-spacing:.3px}
+.iconbtn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;width:40px;height:40px;display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+.search{margin-top:10px;position:relative}
+.search input{width:100%;border:0;border-radius:12px;padding:12px 14px 12px 40px;background:#fff;color:var(--ink);font-size:16px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mute)}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;border:0;border-radius:10px;padding:9px 0;background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:14px}
+.seg button.on{background:#fff;color:var(--navy)}
+
+main{padding:12px 12px calc(110px + var(--safe-b));max-width:760px;margin:0 auto}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--mute)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip .n{opacity:.7;font-weight:500;margin-left:4px}
+.note{font-size:13px;color:var(--mute);padding:4px 4px 10px}
+
+/* list */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:var(--r);padding:10px;border:1px solid var(--line);text-align:left;width:100%}
+.thumb{width:64px;height:64px;border-radius:10px;background:var(--blue-2) center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--blue)}
+.thumb svg{width:30px;height:30px;opacity:.7}
+.rmain{flex:1;min-width:0}
+.rname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsub{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot{flex:none;min-width:46px;text-align:center;font-weight:800;font-size:17px;color:var(--navy);background:var(--blue-2);border-radius:10px;padding:8px 6px;line-height:1.05}
+.spot small{display:block;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:.2px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:4px;vertical-align:1px}
+.tag.w{background:#e3eefc;color:#1351b4}.tag.s{background:#fff1d6;color:#9a5b00}.tag.a{background:#eef0f3;color:#4a5361}.tag.t{background:#efe7dc;color:#6b4b22}
+.tag.p{background:var(--green-2);color:var(--green)}.tag.u{background:var(--amber-2);color:var(--amber)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+
+/* map */
+.area-h{font-weight:700;font-size:15px;margin:14px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.area-h span{font-weight:500;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:22px repeat(6,1fr);gap:4px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:8px}
+.gl{font-size:12px;font-weight:700;color:var(--mute);display:grid;place-items:center}
+.cell{min-height:50px;border-radius:8px;border:0;padding:4px 3px;font-size:11px;line-height:1.15;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:var(--blue-2);color:var(--navy);min-width:0}
+.cell span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell b{font-size:11px;opacity:.6;font-weight:700}
+.cell.free{background:var(--green-2);color:var(--green)}
+.cell.unm{background:var(--amber-2);color:var(--amber)}
+.cell.dup{outline:2px solid var(--red)}
+.stack{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;text-align:left}
+.pill small{display:block;color:var(--mute);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin:8px 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+/* fab */
+.fab{position:fixed;right:16px;bottom:calc(18px + var(--safe-b));z-index:15;border:0;background:var(--blue);color:#fff;border-radius:999px;padding:15px 22px;font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 22px rgba(19,81,180,.35)}
+.fab svg{width:22px;height:22px}
+
+/* sheet (detail / form) */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(120px + var(--safe-b))}
+.sheet header{display:flex;align-items:center;gap:8px}
+.sheet header .t{flex:1;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px}
+.photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.ph{position:relative;flex:none;width:72%;max-width:360px;aspect-ratio:4/3;border-radius:var(--r);background:#dde3ec center/cover no-repeat;scroll-snap-align:start;border:0;padding:0}
+.ph .x{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:30px}
+.ph.up::after{content:"Uploading…";position:absolute;inset:auto 0 0 0;background:rgba(11,42,91,.8);color:#fff;font-size:13px;font-weight:600;padding:6px;border-radius:0 0 var(--r) var(--r)}
+.ph.err::after{content:"Didn't upload — tap to retry";position:absolute;inset:auto 0 0 0;background:rgba(192,57,43,.9);color:#fff;font-size:13px;font-weight:600;padding:6px;border-radius:0 0 var(--r) var(--r)}
+.addph{flex:none;width:130px;aspect-ratio:3/4;border-radius:var(--r);border:2px dashed #b8c4d8;background:#fff;color:var(--blue);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.addph svg{width:30px;height:30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 14px;margin-top:12px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--mute);font-size:14px;flex:none}
+.kv b{text-align:right;font-weight:600;word-break:break-word}
+.bigspot{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
+.bigspot .s{font-size:30px;font-weight:800;color:var(--navy);background:var(--blue-2);border-radius:12px;min-width:74px;text-align:center;padding:8px 10px}
+.bigspot .a{font-weight:700}
+.bigspot .a small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.wide{grid-column:1/-1}
+.btn.lnk{background:none;border:0;color:var(--red);font-weight:600;font-size:15px;padding:12px}
+.btn:disabled{opacity:.5}
+.meta{font-size:12px;color:var(--mute);text-align:center;margin-top:14px}
+
+/* form */
+.f{margin-top:12px}
+.f label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:0 2px 5px;text-transform:uppercase;letter-spacing:.4px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-size:16px}
+.f textarea{min-height:76px;resize:vertical}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px}
+.opt.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.hint button{border:0;background:var(--green-2);color:var(--green);font-weight:700;border-radius:8px;padding:4px 8px;font-size:13px}
+.warn{font-size:13px;color:var(--red);margin:6px 2px 0;font-weight:600}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + var(--safe-b))}
+.savebar .in{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.savebar .btn{flex:1}
+
+/* lock */
+.lock{position:fixed;inset:0;z-index:60;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+.lock .box{width:100%;max-width:340px;text-align:center}
+.lock h1{font-size:24px;margin:14px 0 4px}
+.lock p{opacity:.8;margin:0 0 18px;font-size:15px}
+.lock input{width:100%;border:0;border-radius:12px;padding:14px;font-size:20px;text-align:center;margin-bottom:10px;color:var(--ink)}
+.lock input.pin{letter-spacing:8px;font-size:26px}
+.lock .btn{width:100%;background:#fff;color:var(--navy)}
+.lock .err{color:#ffb4a8;font-weight:600;min-height:22px;margin-top:8px;font-size:14px}
+.logo{width:72px;height:72px;margin:0 auto}
+
+/* viewer */
+.viewer{position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer .x{position:absolute;top:calc(12px + var(--safe-t));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:24px}
+
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);z-index:90;background:#14181f;color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:90%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sync{font-size:12px;opacity:.7}
+@media (min-width:700px){ .ph{width:46%} }
+</style>
+</head>
+<body>
+
+<!-- Lock / PIN -->
+<div class="lock hide" id="lock">
+  <div class="box">
+    <svg class="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fff"/><circle cx="32" cy="32" r="21" fill="#0b2a5b"/><circle cx="32" cy="32" r="9" fill="#fff"/><g fill="#fff"><rect x="30" y="6" width="4" height="8" rx="1"/><rect x="30" y="50" width="4" height="8" rx="1"/><rect x="6" y="30" width="8" height="4" rx="1"/><rect x="50" y="30" width="8" height="4" rx="1"/></g></svg>
+    <h1 id="lockT">Tire Storage</h1>
+    <p id="lockP">CSL Ford Sales</p>
+    <input id="lockName" placeholder="Your name" autocomplete="name">
+    <input id="lockPin" class="pin" inputmode="numeric" pattern="[0-9]*" placeholder="PIN" type="password" autocomplete="off">
+    <input id="lockPin2" class="pin hide" inputmode="numeric" pattern="[0-9]*" placeholder="PIN again" type="password" autocomplete="off">
+    <button class="btn" id="lockGo">Open</button>
+    <div class="err" id="lockErr"></div>
+  </div>
+</div>
+
+<header id="top">
+  <div class="hrow">
+    <div class="brand">Tire Storage<small id="sub">CSL Ford Sales</small></div>
+    <button class="iconbtn" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button class="iconbtn" id="menuBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  </div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Name, work order, size, brand, spot…" autocomplete="off"></div>
+  <div class="seg"><button data-v="list" class="on">List</button><button data-v="map">Storage map</button></div>
+</header>
+
+<main>
+  <div id="listView">
+    <div class="chips" id="chips"></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div id="mapView" class="hide"></div>
+</main>
+
+<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Store tires</button>
+
+<div id="sheet" class="sheet hide"></div>
+<div id="savebar" class="savebar hide"><div class="in" id="savebarIn"></div></div>
+<div id="viewer" class="viewer hide"><img id="viewerImg" alt=""><button class="x" id="viewerX">×</button><button id="viewerDel" style="position:absolute;bottom:calc(18px + var(--safe-b));left:50%;transform:translateX(-50%);border:0;border-radius:12px;padding:11px 18px;background:rgba(255,255,255,.18);color:#fff;font-weight:700">Remove photo</button></div>
+<input type="file" id="cam" accept="image/*" capture="environment" class="hide">
+<input type="file" id="lib" accept="image/*" multiple class="hide">
+
+<script>
+/* ===== config ===== */
+var EXEC = 'https://script.google.com/macros/s/AKfycbwXM5LjIkoExl-cxYreUNAwbTMc2D2kXc19-Xj08QcfjqK9WaOwvPhNDw60cjMDFby9Cg/exec';
+var DEMO = /[?&]demo=1/.test(location.search) || EXEC.indexOf('script.google.com') < 0;
+var AREAS = ['Sea Can', 'Front of Sea Can', 'Alignment Bay', 'Alignment Bay - Floor', 'Oil Drum Area', 'Other'];
+var SEACAN_ROWS = ['A', 'B', 'C', 'D', 'E', 'F'], SEACAN_COLS = 8;
+var SEASONS = ['Winter', 'All season', 'Summer', 'All terrain'];
+var RIMS = ['No', 'Steel wheels', 'Alloy wheels', 'Yes'];
+var LS = 'csltires_';
+
+/* ===== state ===== */
+var S = {
+  items: load('items') || [], pin: load('pin') || '', name: load('name') || '',
+  view: 'list', filter: 'stored', q: '', open: null, syncedAt: load('syncedAt') || '', pending: {}, uploading: {}
+};
+function load(k) { try { return JSON.parse(localStorage.getItem(LS + k)); } catch (e) { return null; } }
+function keep(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { } }
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(t, ms) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2400); }
+
+/* ===== backend ===== */
+function api(action, data) {
+  var body = Object.assign({ action: action, pin: S.pin, by: S.name }, data || {});
+  if (DEMO) return Demo.call(body);
+  return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || !j.ok) {
+        var e = new Error((j && j.error) || 'Something went wrong'); e.code = j && j.error;
+        if (e.code === 'BAD_PIN' || e.code === 'NO_PIN') { S.pin = ''; keep('pin', ''); showLock(e.code); }
+        throw e;
+      }
+      return j;
+    });
+}
+function photoUrl(id, w) { return S.pending[id] || ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 400)); }
+
+/* ===== demo backend (no server; ?demo=1) ===== */
+var Demo = {
+  db: null,
+  init: function () {
+    this.db = load('demo_db');
+    if (!this.db) {
+      var self = this;
+      return fetch('demo.json').then(function (r) { return r.json(); }).then(function (a) { self.db = { pin: '', items: a }; self.save(); })
+        .catch(function () { self.db = { pin: '', items: [] }; self.save(); });
+    }
+    return Promise.resolve();
+  },
+  save: function () { keep('demo_db', this.db); },
+  call: function (b) {
+    var self = this;
+    return this.init().then(function () {
+      var db = self.db, now = new Date(), st = now.toISOString().slice(0, 16).replace('T', ' '), td = st.slice(0, 10);
+      function ok(o) { return Object.assign({ ok: true }, o || {}); }
+      function fail(e) { var x = new Error(e); x.code = e; if (e === 'BAD_PIN' || e === 'NO_PIN') { S.pin = ''; keep('pin', ''); showLock(e); } throw x; }
+      if (b.action === 'status') return ok({ pinSet: !!db.pin });
+      if (b.action === 'setPin') { if (db.pin && b.pin !== db.pin) fail('Wrong PIN'); if (!/^[0-9]{4,8}$/.test(b.newPin)) fail('PIN must be 4 to 8 digits'); db.pin = b.newPin; self.save(); return ok(); }
+      if (!db.pin) fail('NO_PIN');
+      if (b.pin !== db.pin) fail('BAD_PIN');
+      var find = function (id) { return db.items.filter(function (x) { return x.id === id; })[0]; };
+      if (b.action === 'list') return ok({ items: db.items });
+      if (b.action === 'save') {
+        var it = b.item.id ? find(b.item.id) : null;
+        if (!it) { it = { id: 'T' + Date.now().toString(36).toUpperCase(), status: 'Stored', photos: [], storedOn: td }; db.items.push(it); }
+        Object.keys(b.item).forEach(function (k) { if (k !== 'id' && k !== 'photos') it[k] = b.item[k]; });
+        if (it.status === 'Picked up' && !it.pickedUpOn) it.pickedUpOn = td;
+        if (it.status === 'Stored') it.pickedUpOn = '';
+        it.updated = st; it.updatedBy = b.by; self.save(); return ok({ item: it });
+      }
+      if (b.action === 'photo') { var p = find(b.id); var pid = 'demo' + Date.now() + Math.random().toString(36).slice(2, 6); keep('demo_ph_' + pid, b.data); p.photos.push(pid); p.updated = st; self.save(); return ok({ item: p }); }
+      if (b.action === 'delPhoto') { var q = find(b.id); q.photos = q.photos.filter(function (x) { return x !== b.photo; }); self.save(); return ok({ item: q }); }
+      if (b.action === 'delete') { db.items = db.items.filter(function (x) { return x.id !== b.id; }); self.save(); return ok(); }
+    });
+  }
+};
+if (DEMO) { var _pu = photoUrl; photoUrl = function (id, w) { return S.pending[id] || load('demo_ph_' + id) || _pu(id, w); }; }
+
+/* ===== lock ===== */
+var lockMode = 'enter';
+function showLock(code) {
+  $('lock').classList.remove('hide');
+  $('lockErr').textContent = code === 'BAD_PIN' ? 'That PIN didn\'t work. Try again.' : '';
+  $('lockName').value = S.name;
+  if (code === 'NO_PIN') {
+    lockMode = 'set';
+    $('lockT').textContent = 'Set the staff PIN'; $('lockP').textContent = 'Pick a 4–8 digit PIN. Staff will use it to open the app.';
+    $('lockPin2').classList.remove('hide'); $('lockGo').textContent = 'Save PIN';
+  } else {
+    lockMode = 'enter';
+    $('lockT').textContent = 'Tire Storage'; $('lockP').textContent = 'CSL Ford Sales · enter your name and the staff PIN';
+    $('lockPin2').classList.add('hide'); $('lockGo').textContent = 'Open';
+  }
+  setTimeout(function () { (S.name ? $('lockPin') : $('lockName')).focus(); }, 50);
+}
+$('lockGo').onclick = function () {
+  var name = $('lockName').value.trim(), pin = $('lockPin').value.trim();
+  if (!name) { $('lockErr').textContent = 'Enter your name so we know who made changes.'; return; }
+  if (!/^[0-9]{4,8}$/.test(pin)) { $('lockErr').textContent = 'PIN is 4 to 8 digits.'; return; }
+  S.name = name; keep('name', name);
+  var go = Promise.resolve();
+  if (lockMode === 'set') {
+    if ($('lockPin2').value.trim() !== pin) { $('lockErr').textContent = 'The two PINs don\'t match.'; return; }
+    go = api('setPin', { newPin: pin });
+  }
+  $('lockGo').disabled = true; $('lockErr').textContent = '';
+  go.then(function () { S.pin = pin; return api('list'); }).then(function (j) {
+    keep('pin', pin); $('lock').classList.add('hide'); $('lockPin').value = ''; $('lockPin2').value = '';
+    gotList(j);
+  }).catch(function (e) {
+    S.pin = '';
+    $('lockErr').textContent = e.code === 'BAD_PIN' ? 'That PIN didn\'t work. Try again.' : (e.message || 'Couldn\'t connect. Check your signal.');
+  }).then(function () { $('lockGo').disabled = false; });
+};
+['lockPin', 'lockPin2', 'lockName'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') $('lockGo').click(); }); });
+
+/* ===== data helpers ===== */
+function gotList(j) {
+  S.items = j.items || []; S.syncedAt = new Date().toISOString();
+  keep('items', S.items); keep('syncedAt', S.syncedAt); render();
+}
+function refresh(quiet) {
+  if (!S.pin) return Promise.resolve();
+  $('refresh').style.opacity = .5;
+  return api('list').then(gotList).catch(function (e) { if (!quiet && e.code !== 'BAD_PIN' && e.code !== 'NO_PIN') toast('Couldn\'t refresh — showing saved list'); })
+    .then(function () { $('refresh').style.opacity = 1; });
+}
+function stored(it) { return it.status !== 'Picked up'; }
+function unmarked(it) { return !it.customer || /^unmarked$/i.test(it.customer); }
+function seasonTag(s) { var c = { 'Winter': 'w', 'Summer': 's', 'All season': 'a', 'All terrain': 't' }[s]; return c ? '<span class="tag ' + c + '">' + esc(s) + '</span>' : ''; }
+function spotLabel(it) {
+  if (it.area === 'Sea Can' && it.spot) return { big: it.spot, small: 'Sea Can' };
+  var short = { 'Front of Sea Can': 'Front SC', 'Alignment Bay': 'Align bay', 'Alignment Bay - Floor': 'Bay floor', 'Oil Drum Area': 'Oil drums' }[it.area] || it.area || '?';
+  return { big: it.spot || '•', small: short };
+}
+function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function matches(it, q) {
+  if (!q) return true;
+  var hay = [it.customer, it.wo, it.vehicle, it.size, it.brand, it.notes, it.spot, it.area, it.phone, it.season].join(' ').toLowerCase();
+  var nhay = norm(hay);
+  return q.toLowerCase().split(/\s+/).filter(String).every(function (w) { return hay.indexOf(w) >= 0 || (norm(w) && nhay.indexOf(norm(w)) >= 0); });
+}
+function sortKey(it) {
+  var ai = AREAS.indexOf(it.area); if (ai < 0) ai = 9;
+  var m = /^([A-Z])([0-9]+)$/.exec(it.spot || '');
+  return ai + '|' + (m ? m[1] + ('0' + m[2]).slice(-2) : (it.spot || 'zz')) + '|' + (it.customer || '');
+}
+function freeSpots() {
+  var used = {};
+  S.items.forEach(function (it) { if (stored(it) && it.area === 'Sea Can' && it.spot) used[it.spot] = 1; });
+  var free = [];
+  SEACAN_ROWS.forEach(function (r) { for (var c = 1; c <= SEACAN_COLS; c++) if (!used[r + c]) free.push(r + c); });
+  return free;
+}
+
+/* ===== render main ===== */
+function render() {
+  var st = S.items.filter(stored);
+  $('sub').innerHTML = esc(st.length + ' sets in storage') + (S.syncedAt ? ' · <span class="sync">updated ' + esc(ago(S.syncedAt)) + '</span>' : '') + (DEMO ? ' · DEMO' : '');
+  if (S.view === 'map') renderMap(); else renderList();
+}
+function ago(iso) { var m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; }
+function renderList() {
+  var q = S.q.trim();
+  var counts = { stored: 0, unmarked: 0, picked: 0, all: S.items.length };
+  S.items.forEach(function (it) { if (stored(it)) { counts.stored++; if (unmarked(it)) counts.unmarked++; } else counts.picked++; });
+  var defs = [['stored', 'In storage'], ['unmarked', 'Unmarked'], ['picked', 'Picked up'], ['all', 'All']];
+  $('chips').innerHTML = defs.map(function (d) { return '<button class="chip' + (S.filter === d[0] ? ' on' : '') + '" data-f="' + d[0] + '">' + d[1] + '<span class="n">' + counts[d[0]] + '</span></button>'; }).join('');
+  var rows = S.items.filter(function (it) {
+    if (S.filter === 'stored' && !stored(it)) return false;
+    if (S.filter === 'unmarked' && !(stored(it) && unmarked(it))) return false;
+    if (S.filter === 'picked' && stored(it)) return false;
+    return matches(it, q);
+  });
+  if (q && S.filter !== 'all' && !rows.length) rows = S.items.filter(function (it) { return matches(it, q); });
+  rows.sort(function (a, b) { return S.filter === 'picked' ? String(b.pickedUpOn).localeCompare(a.pickedUpOn) : sortKey(a).localeCompare(sortKey(b)); });
+  if (!rows.length) { $('list').innerHTML = '<div class="empty">' + (S.items.length ? 'Nothing matches “' + esc(q) + '”.' : 'Loading…') + '</div>'; return; }
+  $('list').innerHTML = rows.map(rowHtml).join('');
+}
+var TIRE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>';
+function rowHtml(it) {
+  var sp = spotLabel(it), ph = it.photos && it.photos[0];
+  var sub1 = [it.size, it.brand].filter(String).join(' · ');
+  var sub2 = [it.vehicle, it.wo ? 'WO ' + it.wo : ''].filter(String).join(' · ');
+  return '<button class="row" data-id="' + esc(it.id) + '">' +
+    '<div class="thumb"' + (ph ? ' style="background-image:url(\'' + esc(photoUrl(ph, 200)) + '\')"' : '') + '>' + (ph ? '' : TIRE_SVG) + '</div>' +
+    '<div class="rmain"><div class="rname">' + esc(it.customer || 'UNMARKED') + '</div>' +
+    '<div class="rsub">' + (it.status === 'Picked up' ? '<span class="tag p">Picked up ' + esc(it.pickedUpOn || '') + '</span>' : unmarked(it) ? '<span class="tag u">Unmarked</span>' : '') + seasonTag(it.season) + esc(sub1) + '</div>' +
+    (sub2 ? '<div class="rsub">' + esc(sub2) + '</div>' : '') + '</div>' +
+    '<div class="spot">' + esc(sp.big) + '<small>' + esc(sp.small) + '</small></div></button>';
+}
+function renderMap() {
+  var q = S.q.trim(), st = S.items.filter(function (it) { return stored(it) && matches(it, q); });
+  var by = {}; st.forEach(function (it) { if (it.area === 'Sea Can' && it.spot) (by[it.spot] = by[it.spot] || []).push(it); });
+  var free = freeSpots().length;
+  var h = '<div class="area-h">Sea Can<span>' + free + ' empty spot' + (free === 1 ? '' : 's') + '</span></div><div class="grid"><div></div>';
+  SEACAN_ROWS.forEach(function (r) { h += '<div class="gl">' + r + '</div>'; });
+  for (var c = 1; c <= SEACAN_COLS; c++) {
+    h += '<div class="gl">' + c + '</div>';
+    SEACAN_ROWS.forEach(function (r) {
+      var k = r + c, a = by[k];
+      if (!a) {
+        var hasAny = S.items.some(function (it) { return stored(it) && it.area === 'Sea Can' && it.spot === k; });
+        h += hasAny ? '<button class="cell" style="opacity:.25" data-spot="' + k + '"><b>' + k + '</b></button>' : '<button class="cell free" data-spot="' + k + '"><b>' + k + '</b><span>Empty</span></button>';
+      } else {
+        var it = a[0];
+        h += '<button class="cell' + (unmarked(it) ? ' unm' : '') + (a.length > 1 ? ' dup' : '') + '" data-id="' + esc(it.id) + '"' + (a.length > 1 ? ' data-dup="' + k + '"' : '') + '><b>' + k + '</b><span>' + esc(shortName(it)) + '</span>' + (a.length > 1 ? '<span>+' + (a.length - 1) + ' more</span>' : '') + '</button>';
+      }
+    });
+  }
+  h += '</div><div class="legend"><span><i style="background:var(--blue-2)"></i>Customer</span><span><i style="background:var(--amber-2)"></i>Unmarked</span><span><i style="background:var(--green-2)"></i>Empty — tap to store</span><span><i style="outline:2px solid var(--red);background:#fff"></i>2 in one spot</span></div>';
+  AREAS.slice(1).forEach(function (a) {
+    var list = st.filter(function (it) { return it.area === a; });
+    if (!list.length) return;
+    h += '<div class="area-h">' + esc(a) + '<span>' + list.length + '</span></div><div class="stack">' +
+      list.map(function (it) { return '<button class="pill" data-id="' + esc(it.id) + '">' + esc(it.customer || 'UNMARKED') + '<small>' + esc([it.spot, it.size].filter(String).join(' · ')) + '</small></button>'; }).join('') + '</div>';
+  });
+  var other = st.filter(function (it) { return AREAS.indexOf(it.area) < 0 || (it.area === 'Sea Can' && !it.spot); });
+  if (other.length) h += '<div class="area-h">No spot set<span>' + other.length + '</span></div><div class="stack">' + other.map(function (it) { return '<button class="pill" data-id="' + esc(it.id) + '">' + esc(it.customer) + '<small>' + esc(it.area || '') + '</small></button>'; }).join('') + '</div>';
+  $('mapView').innerHTML = h;
+}
+function shortName(it) {
+  if (unmarked(it)) return 'Unmkd';
+  var n = String(it.customer).trim();
+  if (/blood tribe/i.test(n)) { var u = /UNIT#?\s*([A-Z0-9]+)/i.exec(it.notes || ''); return 'BTP' + (u ? ' ' + u[1] : ''); }
+  if (/^csl/i.test(n)) return 'CSL';
+  var p = n.split(/[\s,]+/).filter(String);
+  if (/,/.test(n)) return p[0];
+  return p.length > 1 ? p[p.length - 1] : p[0];
+}
+
+/* ===== events: main ===== */
+document.querySelector('.seg').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  S.view = b.dataset.v;
+  document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  $('listView').classList.toggle('hide', S.view !== 'list'); $('mapView').classList.toggle('hide', S.view !== 'map');
+  render();
+};
+$('chips').onclick = function (e) { var b = e.target.closest('.chip'); if (b) { S.filter = b.dataset.f; render(); } };
+$('q').oninput = function () { S.q = this.value; render(); };
+$('list').onclick = function (e) { var b = e.target.closest('.row'); if (b) openItem(b.dataset.id); };
+$('mapView').onclick = function (e) {
+  var b = e.target.closest('[data-id],[data-spot]'); if (!b) return;
+  if (b.dataset.dup) { S.q = b.dataset.dup; $('q').value = S.q; document.querySelector('.seg [data-v=list]').click(); S.filter = 'stored'; render(); return; }
+  if (b.dataset.id) openItem(b.dataset.id); else openForm(null, { area: 'Sea Can', spot: b.dataset.spot });
+};
+$('add').onclick = function () { openForm(null, {}); };
+$('refresh').onclick = function () { refresh(); };
+$('menuBtn').onclick = openSettings;
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.pin) refresh(true); });
+
+/* ===== detail ===== */
+function find(id) { return S.items.filter(function (x) { return x.id === id; })[0]; }
+function setItem(it) { var i = S.items.findIndex(function (x) { return x.id === it.id; }); if (i >= 0) S.items[i] = it; else S.items.push(it); keep('items', S.items); }
+function closeSheet() { $('sheet').classList.add('hide'); $('savebar').classList.add('hide'); S.open = null; document.body.style.overflow = ''; render(); }
+function sheetOpen(html, bar) {
+  $('sheet').innerHTML = html; $('sheet').classList.remove('hide'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
+  if (bar) { $('savebarIn').innerHTML = bar; $('savebar').classList.remove('hide'); } else $('savebar').classList.add('hide');
+}
+var BACK = '<button class="iconbtn" data-act="close" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
+var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+function openItem(id) {
+  var it = find(id); if (!it) return;
+  S.open = { mode: 'view', id: id };
+  var sp = spotLabel(it), pics = (it.photos || []);
+  var photosH = '<div class="photos">' + pics.map(function (p) {
+    return '<button class="ph' + (S.uploading[p] ? ' up' : '') + '" data-ph="' + esc(p) + '" style="background-image:url(\'' + esc(photoUrl(p, 900)) + '\')"></button>';
+  }).join('') + '<button class="addph" data-act="cam">' + CAM + 'Take photo</button>' + (pics.length ? '' : '<button class="addph" data-act="lib" style="color:var(--mute)">Choose from photos</button>') + '</div>';
+  var kv = [['Customer', it.customer], ['Phone', it.phone ? '<a href="tel:' + esc(it.phone.replace(/[^0-9+]/g, '')) + '">' + esc(it.phone) + '</a>' : ''], ['Work order', it.wo], ['Vehicle', it.vehicle], ['Tire size', it.size], ['Brand / model', it.brand], ['Season', it.season], ['Quantity', it.qty], ['On rims', it.rims], ['Tread', it.tread], ['Notes', it.notes], ['Stored on', it.storedOn], ['Picked up on', it.pickedUpOn]]
+    .filter(function (x) { return x[1]; }).map(function (x) { return '<div class="kv"><span>' + x[0] + '</span><b>' + (x[0] === 'Phone' ? x[1] : esc(x[1])) + '</b></div>'; }).join('');
+  var st = stored(it);
+  sheetOpen('<header>' + BACK + '<div class="t">' + esc(it.customer || 'UNMARKED') + '</div></header><div class="wrap">' + photosH +
+    '<div class="bigspot"><div class="s">' + esc(sp.big) + '</div><div class="a">' + esc(it.area || 'No area set') + (it.area === 'Sea Can' && it.spot ? '<small>Row ' + esc(it.spot[0]) + ', spot ' + esc(it.spot.slice(1)) + '</small>' : '') + (st ? '' : '<small style="color:var(--green)">Picked up ' + esc(it.pickedUpOn) + '</small>') + '</div></div>' +
+    '<div class="card">' + kv + '</div>' +
+    '<div class="actions">' + (st ? '<button class="btn grn wide" data-act="pickup">Customer picked up</button>' : '<button class="btn wide" data-act="restore">Put back in storage</button>') +
+    '<button class="btn" data-act="edit">Edit</button><button class="btn" data-act="move">Move spot</button></div>' +
+    '<div class="meta">Last change ' + esc(it.updated || '—') + (it.updatedBy ? ' by ' + esc(it.updatedBy) : '') + '</div></div>');
+}
+
+/* ===== form ===== */
+var F = null;
+function openForm(id, preset) {
+  var it = id ? find(id) : null;
+  F = Object.assign({ area: 'Sea Can', spot: '', customer: '', phone: '', wo: '', vehicle: '', size: '', brand: '', season: '', qty: '4', rims: '', tread: '', notes: '' }, it || {}, preset || {});
+  F.id = id || null; F.newPics = F.newPics || [];
+  S.open = { mode: 'form', id: id };
+  var free = freeSpots();
+  var areaOpts = AREAS.map(function (a) { return '<button type="button" class="opt' + (F.area === a ? ' on' : '') + '" data-area="' + esc(a) + '">' + esc(a) + '</button>'; }).join('');
+  var picsH = id ? '' : '<div class="f"><label>Photos</label><div class="photos" id="newPics">' + newPicsHtml() + '</div></div>';
+  sheetOpen('<header>' + BACK + '<div class="t">' + (id ? 'Edit · ' + esc(it.customer) : 'Store tires') + '</div></header><div class="wrap">' +
+    picsH +
+    '<div class="f"><label>Customer</label><input id="f_customer" value="' + esc(F.customer) + '" placeholder="Name, or UNMARKED" autocapitalize="words" list="custList"><datalist id="custList">' + uniq(S.items.map(function (x) { return x.customer; })).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist><div id="dupWarn"></div></div>' +
+    '<div class="f2"><div class="f"><label>Work order</label><input id="f_wo" value="' + esc(F.wo) + '" inputmode="numeric"></div><div class="f"><label>Phone</label><input id="f_phone" value="' + esc(F.phone) + '" type="tel"></div></div>' +
+    '<div class="f"><label>Vehicle</label><input id="f_vehicle" value="' + esc(F.vehicle) + '" placeholder="e.g. 2023 F-150"></div>' +
+    '<div class="f2"><div class="f"><label>Tire size</label><input id="f_size" value="' + esc(F.size) + '" placeholder="275/65R18" autocapitalize="characters"></div><div class="f"><label>Quantity</label><input id="f_qty" value="' + esc(F.qty) + '" inputmode="numeric"></div></div>' +
+    '<div class="f"><label>Brand / model</label><input id="f_brand" value="' + esc(F.brand) + '" placeholder="Bridgestone Blizzak" list="brandList"><datalist id="brandList">' + uniq(S.items.map(function (x) { return x.brand; })).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></div>' +
+    '<div class="f"><label>Season</label><div class="opts" id="o_season">' + SEASONS.map(function (s) { return '<button type="button" class="opt' + (F.season === s ? ' on' : '') + '" data-v="' + s + '">' + s + '</button>'; }).join('') + '</div></div>' +
+    '<div class="f"><label>On rims?</label><div class="opts" id="o_rims">' + RIMS.map(function (s) { return '<button type="button" class="opt' + (F.rims === s ? ' on' : '') + '" data-v="' + s + '">' + s + '</button>'; }).join('') + '</div></div>' +
+    '<div class="f"><label>Tread depth</label><input id="f_tread" value="' + esc(F.tread) + '" placeholder="e.g. 8/32"></div>' +
+    '<div class="f"><label>Where it\'s stored</label><div class="opts" id="o_area">' + areaOpts + '</div></div>' +
+    '<div class="f" id="spotBox"><label>Spot</label><input id="f_spot" value="' + esc(F.spot) + '" autocapitalize="characters" placeholder="' + (F.area === 'Sea Can' ? 'e.g. D3' : 'Shelf / position (optional)') + '"><div id="spotHint"></div></div>' +
+    '<div class="f"><label>Notes</label><textarea id="f_notes" placeholder="Wheel nuts, center caps, bags, unit #…">' + esc(F.notes) + '</textarea></div>' +
+    (id ? '<button class="btn lnk" data-act="delete" style="margin-top:16px;width:100%">Delete this record</button>' : '') +
+    '</div>', '<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="save">' + (id ? 'Save' : 'Save & store') + '</button>');
+  spotHint(); dupCheck();
+  if (!id && !preset.spot) setTimeout(function () { $('f_customer').focus(); }, 80);
+}
+function uniq(a) { var s = {}; return a.filter(function (x) { x = String(x || '').trim(); if (!x || s[x.toLowerCase()]) return false; s[x.toLowerCase()] = 1; return true; }).sort(); }
+function newPicsHtml() {
+  return F.newPics.map(function (d, i) { return '<div class="ph" style="background-image:url(\'' + d + '\')"><button class="x" data-rmnew="' + i + '">×</button></div>'; }).join('') +
+    '<button class="addph" data-act="cam">' + CAM + 'Take photo</button><button class="addph" data-act="lib" style="color:var(--mute)">Choose from photos</button>';
+}
+function spotHint() {
+  var box = $('spotHint'); if (!box) return;
+  var v = ($('f_spot').value || '').trim().toUpperCase(), area = F.area;
+  $('f_spot').placeholder = area === 'Sea Can' ? 'e.g. D3' : 'Shelf / position (optional)';
+  if (area !== 'Sea Can') { box.innerHTML = ''; return; }
+  var clash = S.items.filter(function (x) { return stored(x) && x.area === 'Sea Can' && x.spot === v && x.id !== F.id; })[0];
+  var free = freeSpots();
+  if (v && clash) box.innerHTML = '<div class="warn">' + esc(v) + ' already has ' + esc(clash.customer) + '’s tires.</div>';
+  else if (v && !/^[A-F][1-8]$/.test(v)) box.innerHTML = '<div class="hint">Sea Can spots are A1 to F8.</div>';
+  else box.innerHTML = '';
+  if (free.length && (!v || clash)) box.innerHTML += '<div class="hint">Empty: ' + free.slice(0, 8).map(function (s) { return '<button type="button" data-spotpick="' + s + '">' + s + '</button>'; }).join(' ') + (free.length > 8 ? ' +' + (free.length - 8) + ' more' : '') + '</div>';
+  else if (!free.length && !v) box.innerHTML += '<div class="hint">The sea can is full.</div>';
+}
+function dupCheck() {
+  var box = $('dupWarn'); if (!box || F.id) return;
+  var n = norm($('f_customer').value), wo = ($('f_wo') || {}).value;
+  if (n.length < 4 && !wo) { box.innerHTML = ''; return; }
+  var hit = S.items.filter(function (x) { return stored(x) && !unmarked(x) && ((n.length >= 4 && norm(x.customer) === n) || (wo && x.wo === wo)); });
+  box.innerHTML = hit.length ? '<div class="hint">Already in storage: ' + hit.map(function (x) { return '<button type="button" data-goto="' + esc(x.id) + '" style="background:var(--blue-2);color:var(--navy)">' + esc((x.spot || x.area) + ' · ' + (x.size || x.brand || '')) + '</button>'; }).join(' ') + '</div>' : '';
+}
+function readForm() {
+  ['customer', 'phone', 'wo', 'vehicle', 'size', 'qty', 'brand', 'tread', 'notes', 'spot'].forEach(function (k) { var e = $('f_' + k); if (e) F[k] = e.value.trim(); });
+  F.spot = F.spot.toUpperCase().replace(/\s+/g, '');
+  if (!F.customer) F.customer = 'UNMARKED';
+  return F;
+}
+function saveForm() {
+  readForm();
+  if (F.area === 'Sea Can' && F.spot && !/^[A-F][1-8]$/.test(F.spot) && !confirm(F.spot + ' isn\'t a normal Sea Can spot (A1–F8). Save anyway?')) return;
+  var clash = F.area === 'Sea Can' && F.spot && S.items.filter(function (x) { return stored(x) && x.area === 'Sea Can' && x.spot === F.spot && x.id !== F.id; })[0];
+  if (clash && !confirm(F.spot + ' already has ' + clash.customer + '’s tires. Put these there too?')) return;
+  var data = {};
+  ['area', 'spot', 'customer', 'phone', 'wo', 'vehicle', 'size', 'brand', 'season', 'qty', 'rims', 'tread', 'notes'].forEach(function (k) { data[k] = F[k]; });
+  if (F.id) data.id = F.id;
+  var pics = F.newPics.slice(), btn = document.querySelector('[data-act=save]'); btn.disabled = true; btn.textContent = 'Saving…';
+  api('save', { item: data }).then(function (j) {
+    setItem(j.item); toast(F.id ? 'Saved' : 'Stored in ' + (j.item.spot || j.item.area));
+    var id = j.item.id; F = null; openItem(id);
+    pics.forEach(function (d) { uploadPhoto(id, d); });
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Save'; if (e.code !== 'BAD_PIN') toast('Didn\'t save: ' + e.message, 4000); });
+}
+
+/* ===== photos ===== */
+var camTarget = null;
+function pickPhoto(kind) { camTarget = S.open; var inp = $(kind === 'lib' ? 'lib' : 'cam'); inp.value = ''; inp.click(); }
+function onFiles(files) {
+  Array.prototype.forEach.call(files, function (file) {
+    shrink(file).then(function (d) {
+      if (camTarget && camTarget.mode === 'form' && F) { F.newPics.push(d); $('newPics').innerHTML = newPicsHtml(); }
+      else if (camTarget && camTarget.id) uploadPhoto(camTarget.id, d);
+    }).catch(function () { toast('Couldn\'t read that picture'); });
+  });
+}
+$('cam').onchange = function () { onFiles(this.files); };
+$('lib').onchange = function () { onFiles(this.files); };
+function shrink(file) {
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var max = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+function uploadPhoto(id, dataUrl, tempId) {
+  var it = find(id); if (!it) return;
+  tempId = tempId || ('tmp' + Date.now() + Math.random().toString(36).slice(2, 6));
+  S.pending[tempId] = dataUrl; S.uploading[tempId] = 1;
+  if (it.photos.indexOf(tempId) < 0) it.photos = it.photos.concat([tempId]);
+  refreshOpen(id);
+  api('photo', { id: id, data: dataUrl }).then(function (j) {
+    var real = j.item.photos[j.item.photos.length - 1];
+    S.pending[real] = dataUrl; delete S.pending[tempId]; delete S.uploading[tempId];
+    var cur = find(id); j.item.photos = j.item.photos.slice();
+    (cur.photos || []).forEach(function (p) { if (S.uploading[p] && j.item.photos.indexOf(p) < 0) j.item.photos.push(p); });
+    setItem(j.item); refreshOpen(id);
+    setTimeout(function () { delete S.pending[real]; }, 120000);
+  }).catch(function (e) {
+    var cur = find(id); cur.photos = cur.photos.filter(function (p) { return p !== tempId; }); delete S.pending[tempId]; delete S.uploading[tempId];
+    refreshOpen(id);
+    if (e.code !== 'BAD_PIN' && confirm('A photo didn\'t upload (' + e.message + '). Try again?')) uploadPhoto(id, dataUrl);
+  });
+}
+function refreshOpen(id) { if (S.open && S.open.mode === 'view' && S.open.id === id) { var y = $('sheet').scrollTop; openItem(id); $('sheet').scrollTop = y; } else render(); }
+
+/* ===== sheet events ===== */
+$('sheet').addEventListener('click', handleSheet);
+$('savebar').addEventListener('click', handleSheet);
+$('sheet').addEventListener('input', function (e) {
+  if (e.target.id === 'f_spot') spotHint();
+  if (e.target.id === 'f_customer' || e.target.id === 'f_wo') dupCheck();
+});
+function handleSheet(e) {
+  var t = e.target.closest('button'); if (!t) return;
+  var act = t.dataset.act, it = S.open && S.open.id && find(S.open.id);
+  if (t.dataset.area) { readForm(); F.area = t.dataset.area; if (F.area !== 'Sea Can' && /^[A-F][1-8]$/.test(F.spot)) { F.spot = ''; $('f_spot').value = ''; } t.parentNode.querySelectorAll('.opt').forEach(function (x) { x.classList.toggle('on', x === t); }); spotHint(); return; }
+  if (t.closest('#o_season') || t.closest('#o_rims')) {
+    var key = t.closest('#o_season') ? 'season' : 'rims', on = F[key] !== t.dataset.v;
+    F[key] = on ? t.dataset.v : ''; t.parentNode.querySelectorAll('.opt').forEach(function (x) { x.classList.toggle('on', on && x === t); }); return;
+  }
+  if (t.dataset.spotpick) { $('f_spot').value = t.dataset.spotpick; spotHint(); return; }
+  if (t.dataset.goto) { if (confirm('Open that record instead? What you typed here won\'t be saved.')) openItem(t.dataset.goto); return; }
+  if (t.dataset.rmnew != null) { F.newPics.splice(+t.dataset.rmnew, 1); $('newPics').innerHTML = newPicsHtml(); return; }
+  if (t.dataset.ph) { showPhoto(t.dataset.ph); return; }
+  if (act === 'close') { if (S.open && S.open.mode === 'form' && S.open.id) openItem(S.open.id); else closeSheet(); return; }
+  if (act === 'cam' || act === 'lib') { pickPhoto(act); return; }
+  if (act === 'save') { saveForm(); return; }
+  if (act === 'edit') { openForm(it.id); return; }
+  if (act === 'move') { openForm(it.id); setTimeout(function () { var s = $('spotBox'); s.scrollIntoView({ block: 'center' }); $('f_spot').focus(); }, 60); return; }
+  if (act === 'pickup' || act === 'restore') {
+    var pick = act === 'pickup';
+    if (pick && !confirm('Mark ' + (it.customer || 'these tires') + ' as picked up? ' + (it.spot ? it.spot + ' becomes empty.' : ''))) return;
+    t.disabled = true;
+    api('save', { item: { id: it.id, status: pick ? 'Picked up' : 'Stored' } }).then(function (j) {
+      setItem(j.item); toast(pick ? 'Marked picked up' + (it.spot ? ' · ' + it.spot + ' is free' : '') : 'Back in storage'); openItem(it.id);
+    }).catch(function (e) { t.disabled = false; if (e.code !== 'BAD_PIN') toast('Didn\'t save: ' + e.message, 4000); });
+    return;
+  }
+  if (act === 'delete') {
+    if (!confirm('Delete this record for good? (Use “Customer picked up” instead if the tires left.)')) return;
+    api('delete', { id: it.id }).then(function () { S.items = S.items.filter(function (x) { return x.id !== it.id; }); keep('items', S.items); toast('Deleted'); closeSheet(); })
+      .catch(function (e) { toast('Didn\'t delete: ' + e.message, 4000); });
+  }
+}
+var viewing = null;
+function showPhoto(p) { viewing = p; $('viewerImg').src = photoUrl(p, 1600); $('viewer').classList.remove('hide'); }
+$('viewerX').onclick = function () { $('viewer').classList.add('hide'); $('viewerImg').src = ''; };
+$('viewerDel').addEventListener('click', function () {
+  var it = S.open && find(S.open.id); if (!it || !viewing || S.uploading[viewing]) return;
+  if (confirm('Remove this photo?')) api('delPhoto', { id: it.id, photo: viewing }).then(function (j) { setItem(j.item); $('viewerX').click(); openItem(it.id); });
+});
+
+/* ===== settings ===== */
+function openSettings() {
+  S.open = { mode: 'settings' };
+  sheetOpen('<header>' + BACK + '<div class="t">Settings</div></header><div class="wrap">' +
+    '<div class="f"><label>Your name</label><input id="s_name" value="' + esc(S.name) + '"></div>' +
+    '<div class="actions"><button class="btn pri wide" data-sact="name">Save name</button></div>' +
+    '<div class="card" style="margin-top:18px"><div class="kv"><span>Records</span><b>' + S.items.length + '</b></div><div class="kv"><span>In storage</span><b>' + S.items.filter(stored).length + '</b></div><div class="kv"><span>Empty Sea Can spots</span><b>' + freeSpots().length + '</b></div></div>' +
+    '<div class="f" style="margin-top:18px"><label>Change the staff PIN</label><input id="s_pin" class="pin" type="password" inputmode="numeric" placeholder="New PIN (4–8 digits)"></div>' +
+    '<div class="actions"><button class="btn wide" data-sact="pin">Change PIN for everyone</button><button class="btn lnk wide" data-sact="lock">Lock this phone</button></div>' +
+    '<div class="meta">Data is kept in the TIRE STORAGE Google Sheet (“Tire App” tab). Photos are in the “Tire Storage Photos” Drive folder.<br>Tip: add this page to your Home Screen (Share › Add to Home Screen).</div></div>');
+}
+$('sheet').addEventListener('click', function (e) {
+  var t = e.target.closest('[data-sact]'); if (!t) return;
+  if (t.dataset.sact === 'name') { var n = $('s_name').value.trim(); if (n) { S.name = n; keep('name', n); toast('Saved'); } }
+  if (t.dataset.sact === 'lock') { S.pin = ''; keep('pin', ''); closeSheet(); showLock(); }
+  if (t.dataset.sact === 'pin') {
+    var np = $('s_pin').value.trim(); if (!/^[0-9]{4,8}$/.test(np)) { toast('PIN is 4 to 8 digits'); return; }
+    if (!confirm('Change the PIN for all staff? Everyone will need the new PIN next time.')) return;
+    api('setPin', { newPin: np }).then(function () { S.pin = np; keep('pin', np); toast('PIN changed'); $('s_pin').value = ''; }).catch(function (e) { toast(e.message); });
+  }
+});
+
+/* ===== start ===== */
+render();
+if (!S.pin) {
+  (DEMO ? Demo.call({ action: 'status' }) : fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'status' }) }).then(function (r) { return r.json(); }))
+    .then(function (j) { showLock(j.pinSet ? '' : 'NO_PIN'); }).catch(function () { showLock(); });
+} else refresh(true);
+if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(function () { });
+</script>
+</body>
+</html>
