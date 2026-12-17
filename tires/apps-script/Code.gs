@@ -1,6 +1,6 @@
 /**
  * CSL Ford Tire Storage — backend for https://skylerleavitt.github.io/csl/tires/
- * Bound to the "TIRE STORAGE" Google Sheet. Data lives in the "Tire App" tab;
+ * Works on the "TIRE STORAGE" Google Sheet (SHEET_ID below). Data lives in the "Tire App" tab;
  * photos go to the "Tire Storage Photos" Drive folder next to the sheet.
  *
  * Deploy: Deploy › New deployment › Web app · Execute as: Me · Who has access: Anyone.
@@ -16,6 +16,9 @@ var COLS = ['ID', 'Status', 'Area', 'Spot', 'Customer', 'Phone', 'Work order', '
 var KEYS = ['id', 'status', 'area', 'spot', 'customer', 'phone', 'wo', 'vehicle', 'size',
   'brand', 'season', 'qty', 'rims', 'tread', 'notes', 'photos', 'storedOn', 'pickedUpOn',
   'updated', 'updatedBy'];
+
+var SHEET_ID = '1c2pCc7KziSLnAbK5XOOfG5dMjmGFLOZuzo-QVS0Ykxg'; // TIRE STORAGE
+function book() { return SpreadsheetApp.openById(SHEET_ID); }
 
 function doGet() { return out({ ok: true, app: 'csl-tires' }); }
 
@@ -57,7 +60,7 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 
 /* ---------- sheet ---------- */
 function sheet() {
-  var ss = SpreadsheetApp.getActive();
+  var ss = book();
   var sh = ss.getSheetByName(TAB);
   if (!sh) {
     sh = ss.insertSheet(TAB, 0);
@@ -129,7 +132,7 @@ function photoFolder() {
   var props = PropertiesService.getScriptProperties();
   var fid = props.getProperty('PHOTO_FOLDER_ID');
   if (fid) { try { return DriveApp.getFolderById(fid); } catch (e) { } }
-  var file = DriveApp.getFileById(SpreadsheetApp.getActive().getId());
+  var file = DriveApp.getFileById(book().getId());
   var parents = file.getParents();
   var parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
   var f = parent.createFolder(PHOTO_FOLDER);
@@ -168,7 +171,7 @@ function delPhoto(id, photoId, by) {
 
 /* ---------- one-time import from the current tabs ---------- */
 function importOldTabs_(sh) {
-  var ss = SpreadsheetApp.getActive(), rows = [], n = 0;
+  var ss = book(), rows = [], n = 0;
   ss.getSheets().forEach(function (s) {
     var name = s.getName();
     var isSeaCan = /^sea can 09\/2026/i.test(name);
