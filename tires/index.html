@@ -55,6 +55,7 @@ main{padding:12px 12px calc(110px + var(--safe-b));max-width:760px;margin:0 auto
 .rname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rsub{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spot{flex:none;min-width:46px;text-align:center;font-weight:800;font-size:17px;color:var(--navy);background:var(--blue-2);border-radius:10px;padding:8px 6px;line-height:1.05}
+.spot.area{font-size:12px;font-weight:700;max-width:70px;line-height:1.15;padding:9px 6px}
 .spot small{display:block;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:.2px;margin-top:2px}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:4px;vertical-align:1px}
 .tag.w{background:#e3eefc;color:#1351b4}.tag.s{background:#fff1d6;color:#9a5b00}.tag.a{background:#eef0f3;color:#4a5361}.tag.t{background:#efe7dc;color:#6b4b22}
@@ -326,7 +327,7 @@ function seasonTag(s) { var c = { 'Winter': 'w', 'Summer': 's', 'All season': 'a
 function spotLabel(it) {
   if (it.area === 'Sea Can' && it.spot) return { big: it.spot, small: 'Sea Can' };
   var short = { 'Front of Sea Can': 'Front SC', 'Alignment Bay': 'Align bay', 'Alignment Bay - Floor': 'Bay floor', 'Oil Drum Area': 'Oil drums' }[it.area] || it.area || '?';
-  return { big: it.spot || '•', small: short };
+  return it.spot ? { big: it.spot, small: short } : { big: '', small: short, area: 1 };
 }
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function matches(it, q) {
@@ -382,7 +383,7 @@ function rowHtml(it) {
     '<div class="rmain"><div class="rname">' + esc(it.customer || 'UNMARKED') + '</div>' +
     '<div class="rsub">' + (it.status === 'Picked up' ? '<span class="tag p">Picked up ' + esc(it.pickedUpOn || '') + '</span>' : unmarked(it) ? '<span class="tag u">Unmarked</span>' : '') + seasonTag(it.season) + esc(sub1) + '</div>' +
     (sub2 ? '<div class="rsub">' + esc(sub2) + '</div>' : '') + '</div>' +
-    '<div class="spot">' + esc(sp.big) + '<small>' + esc(sp.small) + '</small></div></button>';
+    (sp.area ? '<div class="spot area">' + esc(sp.small) + '</div></button>' : '<div class="spot">' + esc(sp.big) + '<small>' + esc(sp.small) + '</small></div></button>');
 }
 function renderMap() {
   var q = S.q.trim(), st = S.items.filter(function (it) { return stored(it) && matches(it, q); });
@@ -467,7 +468,7 @@ function openItem(id) {
     .filter(function (x) { return x[1]; }).map(function (x) { return '<div class="kv"><span>' + x[0] + '</span><b>' + (x[0] === 'Phone' ? x[1] : esc(x[1])) + '</b></div>'; }).join('');
   var st = stored(it);
   sheetOpen('<header>' + BACK + '<div class="t">' + esc(it.customer || 'UNMARKED') + '</div></header><div class="wrap">' + photosH +
-    '<div class="bigspot"><div class="s">' + esc(sp.big) + '</div><div class="a">' + esc(it.area || 'No area set') + (it.area === 'Sea Can' && it.spot ? '<small>Row ' + esc(it.spot[0]) + ', spot ' + esc(it.spot.slice(1)) + '</small>' : '') + (st ? '' : '<small style="color:var(--green)">Picked up ' + esc(it.pickedUpOn) + '</small>') + '</div></div>' +
+    '<div class="bigspot">' + (sp.big ? '<div class="s">' + esc(sp.big) + '</div>' : '') + '<div class="a">' + esc(it.area || 'No area set') + (it.area === 'Sea Can' && it.spot ? '<small>Row ' + esc(it.spot[0]) + ', spot ' + esc(it.spot.slice(1)) + '</small>' : '') + (st ? '' : '<small style="color:var(--green)">Picked up ' + esc(it.pickedUpOn) + '</small>') + '</div></div>' +
     '<div class="card">' + kv + '</div>' +
     '<div class="actions">' + (st ? '<button class="btn grn wide" data-act="pickup">Customer picked up</button>' : '<button class="btn wide" data-act="restore">Put back in storage</button>') +
     '<button class="btn" data-act="edit">Edit</button><button class="btn" data-act="move">Move spot</button></div>' +
