@@ -174,6 +174,13 @@ if(vin&&sc.el)gotVin(vin,cv)
 }).catch(function(){m.className='tips bad';m.textContent='The camera is blocked. Allow camera access for this page in your browser, or type your VIN.'})});
 /* ---------- send ---------- */
 function post(obj){return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'failed');return j})}
+/* Photos go to two places: the CSL Ford CRM (Appraisals) and the original Google copy. The customer only sees a problem if both fail. */
+var CRM='https://northamerica-northeast1-csl-ford-crm.cloudfunctions.net/customerPhotos',crmUp=null;
+function postCrm(obj){var c=window.AbortController?new AbortController():null,t=c&&setTimeout(function(){c.abort()},45000);
+return fetch(CRM,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj),signal:c?c.signal:undefined}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'failed');return j}).finally(function(){clearTimeout(t)})}
+async function tries(f){for(var t=0;;t++){try{return await f()}catch(e){if(t>=2)throw e}}}
+/* Runs one step in both places. A place that keeps failing is dropped, and only losing both is an error. */
+async function both(on,g,c){var err=null;await Promise.all([on.g?tries(g).catch(function(e){on.g=false;err=e}):0,on.c?tries(c).catch(function(e){on.c=false;err=err||e}):0]);if(!on.g&&!on.c)throw err||new Error('failed')}
 $('send').addEventListener('click',async function(){
 var info={name:$('name').value,phone:$('phone').value,email:$('email').value,vehicle:$('vehicle').value,vin:$('vin').value,km:$('km').value,notes:$('notes').value,ref:PRE.ref||'',rep:PRE.rep||'',staff:PRE.staff||''};
 var m=$('msg');m.className='msg';m.textContent='';
@@ -182,14 +189,15 @@ var list=[];SLOTS.forEach(function(o,i){if(files[o.k])list.push([('0'+(i+1)).sli
 if(!list.length){m.className='msg bad';m.textContent='Please add at least one photo.';return}
 $('send').disabled=true;$('barwrap').style.display='block';
 try{
-var r=await post({action:'start',info:info}),n=0,bar=$('bar');
+var on={g:true,c:true},r=null,n=0,bar=$('bar');
+await both(on,async function(){r=await post({action:'start',info:info})},async function(){if(!crmUp)crmUp=await postCrm({action:'start',info:info})});
 for(var i=0;i<list.length;i++){
 m.textContent='Sending photo '+(i+1)+' of '+list.length+'... please keep this page open';
-var data=await shrink(list[i][1]),ok=false;
-for(var t=0;t<3&&!ok;t++){try{await post({action:'photo',folderId:r.folderId,fileName:list[i][0],dataUrl:data});ok=true}catch(e){if(t==2)throw e}}
+var data=await shrink(list[i][1]);
+await both(on,function(){return post({action:'photo',folderId:r.folderId,fileName:list[i][0],dataUrl:data})},function(){return postCrm({action:'photo',id:crmUp.id,key:crmUp.key,name:list[i][0].replace(/\.jpg$/,''),dataUrl:data})});
 n++;bar.style.width=Math.round(n/list.length*100)+'%';
 }
-await post({action:'finish',rid:r.rid,folderId:r.folderId,info:info,count:n});
+await both(on,function(){return post({action:'finish',rid:r.rid,folderId:r.folderId,info:info,count:n})},function(){return postCrm({action:'finish',id:crmUp.id,key:crmUp.key,info:info})});
 $('app').innerHTML=PRE.staff?'<div class="card done"><h2>Photos sent</h2><p>'+n+' photo'+(n==1?'':'s')+' for '+info.name.replace(/[<>&]/g,'')+' are on their way. You can close this page.</p></div>':'<div class="card done"><h2>Thank you, '+info.name.replace(/[<>&]/g,'')+'!</h2><p>We got your '+n+' photo'+(n==1?'':'s')+'. We will be in touch shortly with your offer.</p></div>';
 }catch(e){$('send').disabled=false;m.className='msg bad';m.textContent='Something went wrong ('+e.message+'). Please try again, or call or text CSL Ford Sales.'}
 });
